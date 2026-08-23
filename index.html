@@ -1,0 +1,52 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Craps</title>
+<style>
+:root{--ink:#eef7f0;--muted:#a8ccb0}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;font-family:"Segoe UI",system-ui,sans-serif;color:var(--ink);background:radial-gradient(1000px 700px at 50% -10%,#0a3020,#03130b);padding:14px;text-align:center}
+h1{margin:0;font-size:clamp(20px,5vw,30px)}p{color:var(--muted);margin:2px;font-size:14px}
+#dice{display:flex;gap:14px;justify-content:center;min-height:88px}
+.die{width:78px;height:78px;border-radius:12px;background:#fff;color:#111;font-size:56px;display:flex;align-items:center;justify-content:center}
+#point{font-size:16px;font-weight:800;min-height:1.3em;color:#ffd23a}
+#msg{min-height:1.4em;font-weight:800;font-size:18px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;justify-content:center}
+button{font:inherit;color:#fff;background:#2f8a52;border:0;border-radius:8px;padding:10px 20px;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}.hud{color:var(--muted);font-size:15px}
+</style></head><body>
+<h1>🎲 Craps <span style="font-size:14px;color:#a8ccb0">· Pass Line</span></h1>
+<p>Come-out: 7 or 11 wins, 2/3/12 loses. Any other number is your point — roll it again before a 7.</p>
+<div id="dice"><div class="die" id="d0">🎲</div><div class="die" id="d1">🎲</div></div>
+<div id="point">Come-out roll</div>
+<div id="msg">Set your bet and roll.</div>
+<div class="row"><button id="betdn">– Bet</button><b>Bet <span id="bet">10</span></b><button id="betup">+ Bet</button><button id="roll">Roll</button></div>
+<div class="hud">Credits <b id="credits">300</b> · Point <b id="pt">—</b> · Best <b id="best">300</b></div>
+<script>
+const FACES=['','⚀','⚁','⚂','⚃','⚄','⚅'];
+const d0El=document.getElementById('d0'),d1El=document.getElementById('d1'),pointEl=document.getElementById('point'),
+  msgEl=document.getElementById('msg'),betEl=document.getElementById('bet'),creditsEl=document.getElementById('credits'),
+  ptEl=document.getElementById('pt'),bestEl=document.getElementById('best'),rollBtn=document.getElementById('roll');
+let credits=+(localStorage.getItem('crapsCredits')||300),bet=10,best=+(localStorage.getItem('crapsBest')||300),
+  active=false,phase='comeout',point=null;
+if(credits<10)credits=300;creditsEl.textContent=credits;bestEl.textContent=best;
+function win(){credits+=2*bet;active=false;phase='comeout';point=null;ptEl.textContent='—';
+  if(credits>best){best=credits;localStorage.setItem('crapsBest',best);bestEl.textContent=best;}
+  creditsEl.textContent=credits;localStorage.setItem('crapsCredits',credits);}
+function lose(){active=false;phase='comeout';point=null;ptEl.textContent='—';
+  creditsEl.textContent=credits;localStorage.setItem('crapsCredits',credits);}
+function resolveRoll(sum){if(!active)return 'idle';
+  if(phase==='comeout'){if(sum===7||sum===11){win();return 'win';}
+    if(sum===2||sum===3||sum===12){lose();return 'lose';}point=sum;phase='point';ptEl.textContent=point;return 'point';}
+  if(sum===point){win();return 'win';}if(sum===7){lose();return 'lose';}return 'continue';}
+function roll(){if(!active){if(credits<bet){msgEl.style.color='#ff9a9a';msgEl.textContent='Not enough credits — lower your bet.';return;}
+    credits-=bet;creditsEl.textContent=credits;active=true;phase='comeout';point=null;ptEl.textContent='—';}
+  const a=1+Math.floor(Math.random()*6),b=1+Math.floor(Math.random()*6),sum=a+b;
+  d0El.textContent=FACES[a];d1El.textContent=FACES[b];
+  const r=resolveRoll(sum);msgEl.style.color='#eef7f0';
+  if(r==='win'){msgEl.style.color='#7fe0a0';msgEl.textContent='🎉 '+sum+' — Pass wins '+bet+'! Roll again.';pointEl.textContent='Come-out roll';}
+  else if(r==='lose'){msgEl.style.color='#ff9a9a';msgEl.textContent='💥 '+sum+' — Pass loses. Roll again.';pointEl.textContent='Come-out roll';
+    if(credits<bet&&credits<10){credits=300;creditsEl.textContent=300;msgEl.textContent+=' (Refilled to 300.)';}}
+  else if(r==='point'){msgEl.textContent='Point is '+sum+' — roll it again before a 7.';pointEl.textContent='Point: '+sum;}
+  else{msgEl.textContent='Rolled '+sum+' — roll again for the point ('+point+').';}}
+document.getElementById('betup').onclick=()=>{if(!active&&bet<50){bet+=10;betEl.textContent=bet;}};
+document.getElementById('betdn').onclick=()=>{if(!active&&bet>10){bet-=10;betEl.textContent=bet;}};
+rollBtn.onclick=roll;window.__READY__=true;
+</script></body></html>
